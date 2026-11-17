@@ -41,6 +41,15 @@ The plugin binds no global keys. Bind `send`, `send_selection`, and `attach` you
 
 When the space Neovim runs in holds no agent, its tab still comes first and lists one `＋ New <name>` row per installed harness in `new_agents`. Pick a row to start that harness in a new terminal under Neovim and open it in the attach window. From visual mode, the reference is not carried over; send it once the agent is ready. The new agent ends when the herdr-app terminal Neovim runs in closes.
 
+Give an entry `herdr_do = { command, args }` instead of `cmd` to run `herdr-app do <command> <args as JSON>` when its row is picked. Use it to start agents through a herdr-app mod, such as a launcher that asks for model and effort. The picker closes and Neovim does not attach, because herdr-app does not report the new terminal's address. Open the picker again once the agent runs.
+
+```lua
+new_agents = {
+  { name = "saddle", herdr_do = { "mod.open", { name = "q-saddle-agent" } } },
+  { name = "claude", cmd = { "claude" } },
+},
+```
+
 ### Attach
 
 Call `attach` to pick an agent the same way and open its terminal in a floating window through `hc attach`. Type into the agent directly. Press `toggle_key` once to hide the window; the attach keeps running. Call `attach` again to show the hidden window without the picker. Press `toggle_key` twice within `double_tap_ms` to toggle between the right-side window and the full editor width. Press `close_key` to close the window. Closing the window detaches; the agent keeps running in its herdr-app pane, and the next `attach` opens the picker.
@@ -108,7 +117,7 @@ Set `notify` to pass extra `vim.notify` opts to the reply notification only. Its
     tab_hl = "TabLine",            -- space tab
     tab_active_hl = "TabLineSel",  -- selected space tab
   },
-  new_agents = {                                           -- harnesses offered in an empty current space; a harness whose command is not on PATH is hidden
+  new_agents = {                                           -- harnesses offered in an empty current space; a harness whose command is not on PATH is hidden; `herdr_do` entries need `herdr-app` on PATH
     { name = "claude", cmd = { "claude" } },
     { name = "codex", cmd = { "codex" } },
     { name = "opencode", cmd = { "opencode" } },

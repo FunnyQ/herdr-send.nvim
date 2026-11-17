@@ -14,16 +14,21 @@ local function pick(sel, draft, action)
     return core.is_agent(t, vim.env.HC_TERMINAL_ID) and (not opts.filter or opts.filter(t))
   end, vim.json.decode(hc.run({ "ls", "--json" })).terminals)
   local last = hc.read_last()
-  local installed = vim.tbl_filter(function(a) return vim.fn.executable(a.cmd[1]) == 1 end, opts.new_agents)
+  local installed = vim.tbl_filter(function(a) return vim.fn.executable(core.new_agent_argv(a)[1]) == 1 end, opts.new_agents)
   local groups = core.with_new_agents(core.group_spaces(core.last_first(agents, last), current, opts.split_machines), current, installed)
   if #groups == 0 then
     vim.notify("No herdr agent found", vim.log.levels.WARN)
     return
   end
   local function spawn(new)
+    if new.herdr_do then
+      local out = vim.fn.system(core.new_agent_argv(new))
+      if vim.v.shell_error ~= 0 then vim.notify("herdr-app do failed: " .. out, vim.log.levels.ERROR) end
+      return
+    end
     -- hc run inherits the herdr-core server's env, not Neovim's; a login shell restores the user's PATH as herdr-app panes do
     local shell = vim.env.SHELL or "/bin/sh"
-    local out = hc.run(vim.list_extend({ "run", "--bg", "--json", "--", shell, "-lic", '"$@"', shell }, vim.deepcopy(new.cmd)))
+    local out = hc.run(vim.list_extend({ "run", "--bg", "--json", "--no-notify", "--", shell, "-lic", '"$@"', shell }, vim.deepcopy(new.cmd)))
     if vim.v.shell_error ~= 0 then
       vim.notify("hc run failed: " .. out, vim.log.levels.ERROR)
       return
@@ -98,7 +103,9 @@ local function pick(sel, draft, action)
     preview = function(ctx)
       if ctx.item.new then
         ctx.preview:reset()
-        ctx.preview:set_lines({ "Start in a new terminal under Neovim:", "", table.concat(ctx.item.new.cmd, " ") })
+        local new = ctx.item.new
+        local intro = new.herdr_do and "Run in herdr-app:" or "Start in a new terminal under Neovim:"
+        ctx.preview:set_lines({ intro, "", table.concat(core.new_agent_argv(new), " ") })
         return
       end
       local addr = ctx.item.t.address

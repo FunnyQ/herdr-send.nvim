@@ -61,6 +61,11 @@ function M.with_new_agents(groups, current, new_agents)
   return { { name = current, agents = {}, new = new_agents }, unpack(groups) }
 end
 
+function M.new_agent_argv(new)
+  if not new.herdr_do then return new.cmd end
+  return { "herdr-app", "do", new.herdr_do[1], vim.json.encode(new.herdr_do[2] or vim.empty_dict()) }
+end
+
 function M.keys(key)
   return type(key) == "table" and key or { key }
 end

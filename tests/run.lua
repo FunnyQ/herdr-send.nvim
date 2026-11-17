@@ -146,6 +146,13 @@ eq("with_new_agents skips a current space that has agents",
 eq("with_new_agents skips outside herdr-app", M.with_new_agents({ other }, nil, new), { other })
 eq("with_new_agents skips when no harness is installed", M.with_new_agents({ other }, "p", {}), { other })
 
+eq("new_agent_argv returns cmd", M.new_agent_argv({ name = "claude", cmd = { "claude", "--x" } }), { "claude", "--x" })
+eq("new_agent_argv wraps herdr_do in herdr-app do",
+  M.new_agent_argv({ name = "saddle", herdr_do = { "mod.open", { name = "q-saddle-agent" } } }),
+  { "herdr-app", "do", "mod.open", '{"name":"q-saddle-agent"}' })
+eq("new_agent_argv sends an empty object for herdr_do without args",
+  M.new_agent_argv({ name = "palette", herdr_do = { "app.palette" } }), { "herdr-app", "do", "app.palette", "{}" })
+
 eq("compose_size caps width on a large editor", M.compose_size(80, 198, 100), { width = 80, height = 20 })
 eq("compose_size shrinks width to fit height", M.compose_size(80, 198, 15), { width = 60, height = 15 })
 eq("compose_size shrinks to a narrow editor", M.compose_size(80, 50, 100), { width = 50, height = 13 })
