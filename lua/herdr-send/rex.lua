@@ -99,9 +99,18 @@ function M.read(address)
   return res and res.content or ""
 end
 
+-- an Enter in the same write as the paste sometimes lands before Claude Code has taken the paste, leaving the text in its input
+local enter_delay_ms = 150
+
 function M.send(address, text)
-  local out = rex({ "send", "--submit", "-s", address, "-b", address }, text)
-  return vim.v.shell_error == 0, out
+  local out = rex({ "block", "call", "-s", address, "-b", address, "input", vim.json.encode({ parts = { { paste = text } } }) })
+  if vim.v.shell_error ~= 0 then return false, out end
+  vim.defer_fn(function()
+    vim.system({ "rex", "send-key", "-s", address, "-b", address, "enter" }, { text = true }, function(r)
+      if r.code ~= 0 then vim.schedule(function() vim.notify("rex send-key failed: " .. r.stdout .. r.stderr, vim.log.levels.ERROR) end) end
+    end)
+  end, enter_delay_ms)
+  return true, out
 end
 
 -- Rex has no attach command, so a new agent opens in a split beside Neovim instead of a float
