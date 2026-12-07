@@ -26,6 +26,11 @@ eq("parse keeps a CJK tab name", M.parse({ address = "t1", agent = "codex", stat
 eq("parse strips a nerd font icon before a CJK tab name",
   M.parse({ address = "t1", agent = "codex", status = "idle", where = "p / \u{f442} 討論" }).tab, "討論")
 
+eq("parse shortens a Rex block address to its last 8 characters", M.parse({
+  address = "block:01a24f74-fd08-72a7-8a0f-975adca4f01c", agent = "claude-code", status = "idle",
+  where = "herdr-send.nvim / Window e62efdc8",
+}), { agent = "claude-code", space = "herdr-send.nvim", tab = "Window e62efdc8", machine = "local", id = "dca4f01c" })
+
 eq("parse missing where", M.parse({ address = "t9", agent = "opencode", status = "idle", cwd = "/x" }),
   { agent = "opencode", space = "?", tab = "?", machine = "local", id = "t9" })
 

@@ -1,13 +1,15 @@
 # herdr-send.nvim
 
-Send a file or line-range reference from Neovim to a coding agent running in herdr-app, with a message you write in a floating buffer.
+Send a file or line-range reference from Neovim to a coding agent running in herdr-app or [Rex](https://www.superlogical.com/rex), with a message you write in a floating buffer.
 
 The picker groups agents by herdr-app space, on this machine and on remote `hc` machines. The title shows one tab per space, with the space Neovim runs in first.
 
 ## Requirements
 
 - Neovim 0.11 or later
-- `hc` (herdr-core) on `PATH`, and Neovim running inside a herdr-app terminal
+- One of:
+  - `hc` (herdr-core) on `PATH`, and Neovim running inside a herdr-app terminal
+  - `rex` on `PATH`, and Neovim running inside a Rex terminal (see [Rex](#rex))
 - [snacks.nvim](https://github.com/folke/snacks.nvim) with the picker enabled
 - A Nerd Font, for the machine chip edges and the slanted window labels
 
@@ -57,6 +59,18 @@ Call `attach` to pick an agent the same way and open its terminal in a floating 
 Bind `attach` to the same key as `toggle_key` to show and hide the window with one key.
 
 `hc send` pastes the text and presses Enter, so the agent starts its turn at once.
+
+### Rex
+
+Inside a Rex terminal (`REX_BLOCK` set, `HC_TERMINAL_ID` unset), herdr-send drives the `rex` CLI instead of `hc`. A Rex session is a space and a Rex window is a tab. A terminal counts as an agent when its program reports a status with the [Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status), as Claude Code does. Only the root status record counts, so tool calls do not flip the status.
+
+These features differ under Rex:
+
+- The model column shows `-`, because Rex never returns a program's arguments.
+- `＋ New <name>` starts the harness in a Rex split right of Neovim. `herdr_do` entries are hidden.
+- `attach` focuses the agent's Rex pane instead of opening a floating window, because Rex has no attach command.
+- The statusline and reply notifications follow only the Rex session Neovim runs in.
+- Remote Rex hosts are not listed.
 
 ### Save before send
 
@@ -123,7 +137,7 @@ Set `notify` to pass extra `vim.notify` opts to the reply notification only. Its
     { name = "opencode", cmd = { "opencode" } },
   },
   split_machines = false,                                  -- true: a remote space gets its own `space@machine` tab
-  filter = nil,                                            -- function(terminal) -> boolean, extra filter on `hc ls --json` entries
+  filter = nil,                                            -- function(terminal) -> boolean, extra filter on terminal entries ({ address, agent, status, where })
   save_before_send = nil,                                  -- function(bufnr) -> boolean; true runs `:update` on the current buffer before `send` and `send_selection`
   notify_on_done = true,                                   -- vim.notify the reply when the relevant agent finishes a turn
   notify_linger_ms = 3000,                                 -- after your first action outside the reply notification, close it this many milliseconds later

@@ -22,7 +22,7 @@ function M.parse(t)
     space = space,
     tab = strip_icons(tab or "?"),
     machine = machine or "local",
-    id = id or t.address,
+    id = id or t.address:match("^block:.*(%x%x%x%x%x%x%x%x)$") or t.address,
   }
 end
 
