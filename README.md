@@ -104,9 +104,9 @@ The first `status()` call starts one `hc events` stream in the background. Each 
 
 When the relevant agent goes from `working` to `done`, herdr-send calls `vim.notify` with the reply, titled `<agent> done`. A permission prompt (`blocked`) does not count as done.
 
-The notification stays open until you act outside it. Focusing it, typing in it, and scrolling over it do not count. The key that leaves it counts. After the first other key or mouse action, it closes `notify_linger_ms` later. It stays open while it has focus. While the picker or the message window of `send` is open, keys do not count, and a countdown already running stops. When a new reply notification opens and more than `notify_max` are open, the oldest closes. Unless it has focus, a reply notification closes `notify_max_age_ms` after it opens, even if you never act outside it. Sending a message closes every open reply notification.
+The notification stays open until you act outside it. Focusing it, typing in it, and scrolling over it do not count. The key that leaves it counts. After the first other key or mouse action, it closes `notify_linger_ms` later. It stays open while it has focus. While the picker or the message window of `send` is open, keys do not count, and a countdown already running stops. When a new reply notification opens and more than `notify_max` are open, the oldest closes. A reply that waits in nvim-notify's queue because the screen is full never opens once `notify_max` newer replies exist, so at most `notify_max` replies show in total. Unless it has focus, a reply notification closes `notify_max_age_ms` after it opens, even if you never act outside it. Sending a message closes every open reply notification.
 
-With nvim-notify's default render, the header ends with `[X]` after the time. Click it to close the notification at once. To close it from a key, map `require("notify").dismiss({ silent = true, pending = true })`, which closes every notification.
+With nvim-notify, the header ends with `[X]`: after the time with the default render, and at the right end with any other render, which shows no time. Click it to close the notification at once. To close it from a key, map `require("notify").dismiss({ silent = true, pending = true })`, which closes every notification.
 
 For a local Claude Code agent, the body is the text of the last assistant message in its transcript under `~/.claude/projects/`, in full. The notification window gets filetype `markdown` and `wrap`, so treesitter and render-markdown.nvim render it like a buffer. The body is pre-wrapped to nvim-notify's `max_width` at spaces and between CJK characters, without splitting inline code or bold. For other harnesses and remote agents, the body is `done`.
 
@@ -141,7 +141,7 @@ Set `notify` to pass extra `vim.notify` opts to the reply notification only. Its
   save_before_send = nil,                                  -- function(bufnr) -> boolean; true runs `:update` on the current buffer before `send` and `send_selection`
   notify_on_done = true,                                   -- vim.notify the reply when the relevant agent finishes a turn
   notify_linger_ms = 3000,                                 -- after your first action outside the reply notification, close it this many milliseconds later
-  notify_max = 3,                                          -- keep at most this many reply notifications open; the oldest closes first
+  notify_max = 3,                                          -- show at most this many reply notifications, open or queued; the oldest closes first
   notify_max_age_ms = 8 * 60 * 1000,                       -- close a reply notification this many milliseconds after it opens, unless it has focus
   notify = {},                                             -- extra vim.notify opts for the reply notification, e.g. { render = "compact" }
 }

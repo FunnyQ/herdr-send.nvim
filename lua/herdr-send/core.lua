@@ -127,6 +127,11 @@ function M.on_close_button(pos, width)
   return pos.winrow <= 2 and pos.wincol >= width - 2
 end
 
+-- only nvim-notify's default render draws title[2], where the time and [X] go
+function M.own_close_button(render)
+  return render ~= "default"
+end
+
 function M.compose_title(item)
   local title = ("→ %s · %s"):format(item.agent, item.tab)
   if item.model and item.model ~= "-" then title = title .. " · " .. item.model end
@@ -284,6 +289,10 @@ function M.wrap_markdown(text, width)
     end
   end
   return out
+end
+
+function M.stale(seq, latest, max)
+  return seq <= latest - max
 end
 
 function M.reply_opts(base, user)

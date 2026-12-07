@@ -175,6 +175,9 @@ eq("compose_rect shrinks to fit beside the gutter", M.compose_rect(150, 50, 1, 8
 eq("on_close_button hits the header end", M.on_close_button({ winrow = 2, wincol = 18 }, 20), true)
 eq("on_close_button hits the top right border", M.on_close_button({ winrow = 1, wincol = 22 }, 20), true)
 eq("on_close_button misses the title", M.on_close_button({ winrow = 2, wincol = 16 }, 20), false)
+eq("own_close_button skips the default render, which draws the right title", M.own_close_button("default"), false)
+eq("own_close_button draws for wrapped-default", M.own_close_button("wrapped-default"), true)
+eq("own_close_button draws for a custom render function", M.own_close_button(function() end), true)
 eq("on_close_button misses the body", M.on_close_button({ winrow = 3, wincol = 20 }, 20), false)
 
 eq("split_lines keeps a partial line for later", { M.split_lines("ab", "c\nde\nf") }, { { "abc", "de" }, "f" })
@@ -274,6 +277,11 @@ eq("wrap_markdown keeps CJK punctuation off the line start", M.wrap_markdown("ä¸
 eq("wrap_markdown splits a word longer than width", M.wrap_markdown("abcdefghij", 4), { "abcd", "efgh", "ij" })
 eq("wrap_markdown leaves tables alone", M.wrap_markdown("| aaa | bbb |", 4), { "| aaa | bbb |" })
 
+
+eq("stale keeps the newest reply", M.stale(5, 5, 3), false)
+eq("stale keeps a reply within the newest max", M.stale(3, 5, 3), false)
+eq("stale drops a reply older than the newest max", M.stale(2, 5, 3), true)
+eq("stale drops every older reply when max is 1", M.stale(4, 5, 1), true)
 
 eq("reply_opts keeps base opts when the user sets none", M.reply_opts({ title = "t" }, {}), { title = "t" })
 eq("reply_opts lets user opts override base opts",

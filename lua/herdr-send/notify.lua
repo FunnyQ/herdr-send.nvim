@@ -117,6 +117,7 @@ local function as_markdown(win)
 end
 
 local open_wins = {}
+local latest = 0
 
 local function cap_open(win)
   table.insert(open_wins, win)
@@ -128,7 +129,9 @@ local function cap_open(win)
 end
 
 -- nvim-notify asks keep() each time timeout fires, so a short timeout polls it
-local function linger(base, markdown)
+local close_ns = vim.api.nvim_create_namespace("herdr-send-close")
+
+local function linger(base, markdown, seq, close_button)
   local win, deadline
   local expires = vim.uv.now() + require("herdr-send.config").options.notify_max_age_ms
   base.timeout = 100
@@ -139,9 +142,18 @@ local function linger(base, markdown)
     return not deadline or vim.uv.now() < deadline
   end
   base.on_open = function(w)
+    -- nvim-notify queues what does not fit on screen; a queued reply older than the newest notify_max never shows
+    if core.stale(seq, latest, require("herdr-send.config").options.notify_max) then
+      vim.api.nvim_win_close(w, true)
+      return
+    end
     win = w
     cap_open(w)
     if markdown then as_markdown(w) end
+    if close_button then
+      vim.api.nvim_buf_set_extmark(vim.api.nvim_win_get_buf(w), close_ns, 0, 0,
+        { virt_text = { { "[X] ", "NotifyINFOTitle" } }, virt_text_pos = "right_align" })
+    end
     local ns = vim.on_key(function(key)
       local name = vim.fn.keytrans(key)
       if name:find("MouseMove") then return end
@@ -180,6 +192,8 @@ function M.close_all()
 end
 
 function M.done(view)
+  latest = latest + 1
+  local seq = latest
   coroutine.wrap(function()
     local reply = body_for(view)
     vim.schedule(function()
@@ -190,7 +204,8 @@ function M.done(view)
       if reply then
         body = vim.trim(table.concat(core.wrap_markdown(reply, notify_width()), "\n"))
       end
-      linger(base, reply ~= nil)
+      local render = require("herdr-send.config").options.notify.render or (cfg and cfg.render())
+      linger(base, reply ~= nil, seq, cfg ~= nil and core.own_close_button(render))
       local opts = core.reply_opts(base, require("herdr-send.config").options.notify)
       -- nvim-notify's compact render prefixes the first line with "icon | title:", pushing it past max_width
       if reply and opts.render == "compact" then body = "\n" .. body end
