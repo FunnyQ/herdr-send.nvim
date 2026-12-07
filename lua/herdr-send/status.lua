@@ -1,6 +1,6 @@
 local config = require("herdr-send.config")
 local core = require("herdr-send.core")
-local hc = require("herdr-send.hc")
+local backend = require("herdr-send.backend")
 local notify = require("herdr-send.notify")
 local render = require("herdr-send.ui.render")
 
@@ -11,7 +11,7 @@ local terms, pending, started = {}, "", false
 local text, hl, prev = "", nil, nil
 
 local function refresh()
-  local self_id = vim.env.HC_TERMINAL_ID
+  local self_id = backend.self_id()
   local self_where = terms[self_id or ""] and core.ls_view(terms[self_id]).where
   local current = self_where and core.split_where(self_where)
   local filter = config.options.filter
@@ -20,7 +20,7 @@ local function refresh()
     local view = core.ls_view(t)
     if core.is_agent(view, self_id) and (not filter or filter(view)) then table.insert(agents, view) end
   end
-  local target = core.status_target(agents, current, hc.read_last())
+  local target = core.status_target(agents, current, backend.read_last())
   if config.options.notify_on_done and core.finished(prev, target) then notify.done(target) end
   prev = target
   local new_text = core.status_text(target)
@@ -47,7 +47,7 @@ end
 
 local function start()
   pending = ""
-  hc.stream({ "events", "--json" }, function(_, chunk)
+  backend.watch(function(_, chunk)
     if chunk then vim.schedule(function() on_chunk(chunk) end) end
   end, function()
     vim.schedule(function()
@@ -61,7 +61,7 @@ end
 function M.start()
   if not started then
     started = true
-    if vim.fn.executable("hc") == 1 then start() end
+    if backend.available() then start() end
   end
 end
 

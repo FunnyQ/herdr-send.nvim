@@ -1,6 +1,6 @@
+local backend = require("herdr-send.backend")
 local config = require("herdr-send.config")
 local core = require("herdr-send.core")
-local hc = require("herdr-send.hc")
 local render = require("herdr-send.ui.render")
 local terminal = require("herdr-send.ui.terminal")
 
@@ -36,12 +36,12 @@ return function(item, lines, back)
       vim.notify("Empty message, nothing sent", vim.log.levels.WARN)
       return
     end
-    local out = hc.run({ "send", item.t.address, "--", text })
-    if vim.v.shell_error ~= 0 then
-      vim.notify("hc send failed: " .. out, vim.log.levels.ERROR)
+    local ok, out = backend.send(item.t.address, text)
+    if not ok then
+      vim.notify(backend.name .. " send failed: " .. out, vim.log.levels.ERROR)
       return
     end
-    hc.write_last(item.t.address)
+    backend.write_last(item.t.address)
     require("herdr-send.notify").close_all()
   end
   for _, key in ipairs(send_keys) do

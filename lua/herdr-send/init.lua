@@ -1,3 +1,4 @@
+local backend = require("herdr-send.backend")
 local config = require("herdr-send.config")
 local pick = require("herdr-send.ui.picker")
 local terminal = require("herdr-send.ui.terminal")
@@ -23,6 +24,7 @@ function M.send_selection()
 end
 
 function M.attach()
+  if backend.focus then return pick(nil, nil, function(item) backend.focus(item.t.address) end) end
   if not terminal.show() then pick(nil, nil, terminal.open) end
 end
 
@@ -35,7 +37,7 @@ function M.setup(opts)
   -- older Neovim merges list tables by index in tbl_deep_extend; a user key list must replace the default whole
   config.options.send_key = opts.send_key or config.options.send_key
   config.options.new_agents = opts.new_agents or config.options.new_agents
-  if config.options.notify_on_done and vim.env.HC_TERMINAL_ID then status.start() end
+  if config.options.notify_on_done and backend.self_id() then status.start() end
 end
 
 return M

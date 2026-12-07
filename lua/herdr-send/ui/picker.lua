@@ -1,20 +1,22 @@
 local config = require("herdr-send.config")
 local core = require("herdr-send.core")
-local hc = require("herdr-send.hc")
+local backend = require("herdr-send.backend")
 local render = require("herdr-send.ui.render")
 local compose = require("herdr-send.ui.compose")
 local terminal = require("herdr-send.ui.terminal")
 
 local function pick(sel, draft, action)
   local opts = config.options
-  local self_where = vim.env.HC_TERMINAL_ID
-    and (vim.json.decode(hc.run({ "get", vim.env.HC_TERMINAL_ID, "--json" })).labels or {}).where
+  local terminals = backend.list()
+  local self_where = backend.self_where()
   local current = self_where and core.split_where(self_where)
   local agents = vim.tbl_filter(function(t)
-    return core.is_agent(t, vim.env.HC_TERMINAL_ID) and (not opts.filter or opts.filter(t))
-  end, vim.json.decode(hc.run({ "ls", "--json" })).terminals)
-  local last = hc.read_last()
-  local installed = vim.tbl_filter(function(a) return vim.fn.executable(core.new_agent_argv(a)[1]) == 1 end, opts.new_agents)
+    return core.is_agent(t, backend.self_id()) and (not opts.filter or opts.filter(t))
+  end, terminals)
+  local last = backend.read_last()
+  local installed = vim.tbl_filter(function(a)
+    return not (a.herdr_do and backend.name ~= "hc") and vim.fn.executable(core.new_agent_argv(a)[1]) == 1
+  end, opts.new_agents)
   local groups = core.with_new_agents(core.group_spaces(core.last_first(agents, last), current, opts.split_machines), current, installed)
   if #groups == 0 then
     vim.notify("No herdr agent found", vim.log.levels.WARN)
@@ -26,20 +28,18 @@ local function pick(sel, draft, action)
       if vim.v.shell_error ~= 0 then vim.notify("herdr-app do failed: " .. out, vim.log.levels.ERROR) end
       return
     end
-    -- hc run inherits the herdr-core server's env, not Neovim's; a login shell restores the user's PATH as herdr-app panes do
-    local shell = vim.env.SHELL or "/bin/sh"
-    local out = hc.run(vim.list_extend({ "run", "--bg", "--json", "--no-notify", "--", shell, "-lic", '"$@"', shell }, vim.deepcopy(new.cmd)))
-    if vim.v.shell_error ~= 0 then
-      vim.notify("hc run failed: " .. out, vim.log.levels.ERROR)
+    local address, err = backend.spawn(new.cmd)
+    if err then
+      vim.notify(backend.name .. " run failed: " .. err, vim.log.levels.ERROR)
       return
     end
-    local address = vim.json.decode(out).address
+    if not address then return end
     terminal.open(vim.tbl_extend("force", core.parse({ address = address, agent = new.name, where = self_where }), { t = { address = address } }))
   end
   local models, screens = {}, {}
   local function model_of(t)
     models[t.address] = models[t.address]
-      or core.model_label(vim.json.decode(hc.run({ "get", t.address, "--json" })).argv or {})
+      or core.model_label((backend.get(t.address) or {}).argv or {})
     return models[t.address]
   end
   local function open(item)
@@ -104,12 +104,14 @@ local function pick(sel, draft, action)
       if ctx.item.new then
         ctx.preview:reset()
         local new = ctx.item.new
-        local intro = new.herdr_do and "Run in herdr-app:" or "Start in a new terminal under Neovim:"
+        local intro = new.herdr_do and "Run in herdr-app:"
+          or backend.name == "rex" and "Start in a Rex split beside Neovim:"
+          or "Start in a new terminal under Neovim:"
         ctx.preview:set_lines({ intro, "", table.concat(core.new_agent_argv(new), " ") })
         return
       end
       local addr = ctx.item.t.address
-      screens[addr] = screens[addr] or vim.trim(hc.run({ "read", addr }))
+      screens[addr] = screens[addr] or vim.trim(backend.read(addr))
       ctx.preview:reset()
       local lines = vim.split(screens[addr], "\n")
       ctx.preview:set_lines(lines)

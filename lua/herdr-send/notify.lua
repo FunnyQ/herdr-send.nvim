@@ -1,3 +1,4 @@
+local backend = require("herdr-send.backend")
 local core = require("herdr-send.core")
 
 local uv = vim.uv
@@ -65,8 +66,8 @@ local function newest_jsonl(dir)
 end
 
 local function transcript_for(address)
-  local ok, term = pcall(vim.json.decode, system({ "hc", "get", address, "--json" }))
-  if not ok or type(term) ~= "table" then return nil end
+  local term = await(backend.get, address)
+  if not term then return nil end
   local fg = type(term.foreground) == "table" and term.foreground or {}
   local pids = vim.tbl_filter(function(p) return type(p) == "number" end, { fg.pid, term.pid })
   local session = find_session(pids)

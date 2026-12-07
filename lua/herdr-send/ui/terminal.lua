@@ -1,3 +1,4 @@
+local backend = require("herdr-send.backend")
 local config = require("herdr-send.config")
 local render = require("herdr-send.ui.render")
 
@@ -51,7 +52,7 @@ function M.open(item)
   local s = { buf = buf, item = item, zoomed = false }
   state = s
   open_win()
-  vim.fn.jobstart({ "hc", "attach", item.t.address }, {
+  vim.fn.jobstart(backend.attach_cmd(item.t.address), {
     term = true,
     on_exit = function()
       if vim.api.nvim_buf_is_valid(buf) then vim.api.nvim_buf_delete(buf, { force = true }) end
