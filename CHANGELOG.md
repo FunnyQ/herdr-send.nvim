@@ -5,6 +5,39 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-31
+
+_tracks tag `v0.3.1`_
+
+### Added
+
+- Rex backend, used when `REX_BLOCK` is set and `HC_TERMINAL_ID` is not.
+- `new_agents` entries can use `herdr_do` to start an agent through a herdr-app mod, such as a launcher that asks for model and effort. Neovim does not attach to agents started this way.
+- `save_before_send` option to save a modified buffer before `send` or `send_selection`, so the agent reads your latest edits. It is off by default.
+- Notification with the agent's reply when a turn finishes, controlled by `notify_on_done` (on by default). Reply text is available for local Claude Code agents; other agents show "done".
+- Reply notifications render as Markdown, with wrapping that keeps code, tables and CJK text intact.
+- `notify` option to customize reply notifications.
+- Reply notifications show the full reply, stay until your first key or mouse action outside them, then close after `notify_linger_ms` (default 3 seconds).
+- Reply notification countdowns pause while the picker or compose window is open, and notifications have a clickable `[X]` close button.
+- `notify_max` (default 3) limits open reply notifications, and `notify_max_age_ms` (default 8 minutes) closes forgotten ones unless focused.
+- The compose window title shows the agent's model.
+- Styled title and footer labels on compose and attach windows, and a `winblend` option (default 8) for pseudo-transparency.
+- `statusline` support through `status()` and `status_hl()`, for showing agent state in lualine.
+- One key, set by `toggle_key` (replaces `zoom_key`), controls the attach window: press once to hide or show it without losing the session, or twice quickly to zoom.
+
+### Changed
+
+- The compose window now opens at the bottom left.
+- Sending a message now closes all open reply notifications and no longer shows a "Sent to" message. Failures still warn.
+
+### Fixed
+
+- Improved sending to Rex: restored sending on Rex 1.0.1, and multi-line messages that start with a slash command now run it on Claude Code. Tabs are dropped and very long messages can still collapse; Codex is untested.
+- Added a short delay before Enter on Rex sends, to address messages sometimes staying unsent in the agent's input. The original failure could not be reproduced, so this fix is unverified.
+- Older queued reply notifications no longer reappear one by one as you close them, and the `[X]` button now shows with other notification render styles.
+- The lualine status text now updates immediately when agent status changes.
+- Deferred opening from the picker until after it closes, avoiding a race with the closing window.
+
 ## [0.3.0] - 2026-11-07
 
 _tracks tag `v0.3.0`_
