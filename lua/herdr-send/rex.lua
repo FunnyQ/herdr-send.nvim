@@ -99,12 +99,12 @@ function M.read(address)
   return res and res.content or ""
 end
 
--- an Enter in the same write as the paste sometimes lands before Claude Code has taken the paste, leaving the text in its input
+-- an Enter in the same write as the text sometimes lands before Claude Code has taken the text, leaving it in its input
 local enter_delay_ms = 150
 
 function M.send(address, text)
-  local out = rex({ "api", "call", "-s", address, "block.event",
-    vim.json.encode({ block_id = address, event = { type = "paste", payload = { text = text } } }) })
+  -- Claude Code collapses a multi-line paste into a placeholder, which stops a leading slash command from running
+  local out = rex({ "block", "call", "-s", address, "-b", address, "write", vim.json.encode({ data = text }) })
   if vim.v.shell_error ~= 0 then return false, out end
   vim.defer_fn(function()
     vim.system({ "rex", "send-key", "-s", address, "-b", address, "enter" }, { text = true }, function(r)
