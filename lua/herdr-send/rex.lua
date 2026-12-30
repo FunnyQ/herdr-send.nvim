@@ -103,7 +103,8 @@ end
 local enter_delay_ms = 150
 
 function M.send(address, text)
-  local out = rex({ "block", "call", "-s", address, "-b", address, "input", vim.json.encode({ parts = { { paste = text } } }) })
+  local out = rex({ "api", "call", "-s", address, "block.event",
+    vim.json.encode({ block_id = address, event = { type = "paste", payload = { text = text } } }) })
   if vim.v.shell_error ~= 0 then return false, out end
   vim.defer_fn(function()
     vim.system({ "rex", "send-key", "-s", address, "-b", address, "enter" }, { text = true }, function(r)

@@ -331,4 +331,17 @@ do
   vim.cmd("silent! %bwipeout!")
 end
 
+do
+  local system, defer_fn = vim.fn.system, vim.defer_fn
+  local argv
+  vim.fn.system = function(cmd) argv = cmd return "{}" end
+  vim.defer_fn = function() end
+  require("herdr-send.rex").send("block:b", "one\ntwo")
+  vim.fn.system, vim.defer_fn = system, defer_fn
+  local args = vim.json.decode(table.remove(argv))
+  eq("rex send calls block.event on the session of the block", argv, { "rex", "api", "call", "-s", "block:b", "block.event" })
+  eq("rex send pastes the text as one event", args,
+    { block_id = "block:b", event = { type = "paste", payload = { text = "one\ntwo" } } })
+end
+
 os.exit(failures == 0 and 0 or 1)
